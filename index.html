@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tech By ALIF IDE</title>
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- CodeMirror CSS for Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/monokai.min.css">
+
+    <style>
+        /* =========================================
+           CSS: Variables & Global Styles
+        ========================================= */
+        :root {
+            --bg-dark: #020612;
+            --bg-glass: rgba(10, 20, 40, 0.6);
+            --cyan-neon: #00ffff;
+            --text-light: #e0e0e0;
+            --border-glass: rgba(0, 255, 255, 0.2);
+            --danger-color: #ff4d4d; /* For clear button */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* =========================================
+           Navbar
+        ========================================= */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 55px;
+            padding: 0 15px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-glass);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.1);
+            z-index: 100;
+        }
+
+        .nav-left, .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            color: var(--text-light);
+            font-size: 20px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .icon-btn:hover {
+            color: var(--cyan-neon);
+            text-shadow: 0 0 8px var(--cyan-neon);
+        }
+
+        /* Clear Button Special Hover Effect */
+        .clear-btn:hover {
+            color: var(--danger-color);
+            text-shadow: 0 0 8px var(--danger-color);
+        }
+
+        .app-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--cyan-neon);
+            text-shadow: 0 0 5px rgba(0, 255, 255, 0.5);
+        }
+
+        .play-btn {
+            color: var(--cyan-neon);
+            font-size: 22px;
+        }
+
+        /* =========================================
+           Sidebar
+        ========================================= */
+        .sidebar {
+            position: fixed;
+            top: 55px;
+            left: -250px;
+            width: 250px;
+            height: calc(100vh - 55px);
+            background: var(--bg-glass);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-right: 1px solid var(--border-glass);
+            transition: left 0.3s ease-in-out;
+            z-index: 99;
+            padding-top: 20px;
+        }
+
+        .sidebar.active {
+            left: 0;
+            box-shadow: 5px 0 15px rgba(0, 255, 255, 0.1);
+        }
+
+        .file-item {
+            padding: 15px 20px;
+            font-size: 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-item:hover, .file-item.active {
+            background: rgba(0, 255, 255, 0.1);
+            color: var(--cyan-neon);
+            border-left: 3px solid var(--cyan-neon);
+        }
+
+        .file-item i {
+            width: 20px;
+        }
+
+        /* =========================================
+           Editor Area
+        ========================================= */
+        .editor-container {
+            flex-grow: 1;
+            position: relative;
+            width: 100%;
+            height: calc(100vh - 55px);
+        }
+
+        .CodeMirror {
+            height: 100% !important;
+            font-size: 14px;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        /* =========================================
+           Modals
+        ========================================= */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: var(--bg-dark);
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 50px;
+            padding: 0 15px;
+            background: var(--bg-glass);
+            border-bottom: 1px solid var(--cyan-neon);
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.2);
+        }
+
+        .modal-content {
+            flex-grow: 1;
+            background: #fff;
+        }
+
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #fff;
+        }
+
+        #settingsModal .modal-content {
+            background: var(--bg-dark);
+            padding: 20px;
+            color: white;
+        }
+        
+        .settings-group {
+            margin-bottom: 20px;
+        }
+
+        .settings-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: var(--cyan-neon);
+        }
+
+        .settings-group input[type="range"] {
+            width: 100%;
+            accent-color: var(--cyan-neon);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <div class="navbar">
+        <div class="nav-left">
+            <button class="icon-btn" onclick="toggleSidebar()">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="app-title">Tech By ALIF IDE</div>
+        </div>
+        <div class="nav-right">
+            <!-- Clear / Reset Button -->
+            <button class="icon-btn clear-btn" onclick="clearCode()" title="Clear All Code">
+                <i class="fa-solid fa-trash-can"></i>
+            </button>
+            <!-- Download Button -->
+            <button class="icon-btn" onclick="downloadProject()" title="Download Project">
+                <i class="fa-solid fa-download"></i>
+            </button>
+            <!-- Settings Button -->
+            <button class="icon-btn" onclick="openSettings()" title="Settings">
+                <i class="fa-solid fa-gear"></i>
+            </button>
+            <!-- Run Button -->
+            <button class="icon-btn play-btn" onclick="runCode()" title="Run Code">
+                <i class="fa-solid fa-play"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="file-item active" onclick="switchFile('index.html')">
+            <i class="fa-brands fa-html5" style="color:#e34c26"></i> index.html
+        </div>
+        <div class="file-item" onclick="switchFile('style.css')">
+            <i class="fa-brands fa-css3-alt" style="color:#264de4"></i> style.css
+        </div>
+        <div class="file-item" onclick="switchFile('script.js')">
+            <i class="fa-brands fa-js" style="color:#f0db4f"></i> script.js
+        </div>
+    </div>
+
+    <!-- Code Editor -->
+    <div class="editor-container">
+        <textarea id="editor"></textarea>
+    </div>
+
+    <!-- Live Preview Modal -->
+    <div class="modal" id="previewModal">
+        <div class="modal-header">
+            <div class="app-title">Live Preview</div>
+            <button class="icon-btn" onclick="closePreview()">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="modal-content">
+            <iframe id="outputFrame"></iframe>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-header">
+            <div class="app-title">Settings</div>
+            <button class="icon-btn" onclick="closeSettings()">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <div class="modal-content">
+            <div class="settings-group">
+                <label>Editor Font Size: <span id="fontSizeVal">14</span>px</label>
+                <input type="range" id="fontSizeSlider" min="10" max="30" value="14" oninput="changeFontSize()">
+            </div>
+        </div>
+    </div>
+
+    <!-- CodeMirror Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/xml/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/css/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/htmlmixed/htmlmixed.min.js"></script>
+
+    <!-- JSZip Script for Downloading -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <script>
+        const defaultFiles = {
+            'index.html': '<!DOCTYPE html>\n<html>\n<head>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  <h1>Welcome to Tech By ALIF IDE</h1>\n  <p>Start coding now...</p>\n  <script src="script.js"><\/script>\n</body>\n</html>',
+            'style.css': 'body {\n  background-color: #f4f4f4;\n  text-align: center;\n  font-family: sans-serif;\n  padding-top: 50px;\n}\n\nh1 {\n  color: #008cff;\n}',
+            'script.js': 'console.log("App Initialized Successfully!");'
+        };
+
+        let filesData = JSON.parse(localStorage.getItem('alifIdeData')) || defaultFiles;
+        let currentFile = 'index.html';
+
+        const editorElement = document.getElementById('editor');
+        const editor = CodeMirror.fromTextArea(editorElement, {
+            mode: 'htmlmixed',
+            theme: 'monokai',
+            lineNumbers: true,
+            autoCloseTags: true,
+            autoCloseBrackets: true,
+            matchBrackets: true,
+            indentUnit: 4
+        });
+
+        editor.setValue(filesData[currentFile]);
+
+        editor.on('change', () => {
+            filesData[currentFile] = editor.getValue();
+            localStorage.setItem('alifIdeData', JSON.stringify(filesData));
+        });
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        document.addEventListener('click', function(event) {
+            const sidebar = document.getElementById('sidebar');
+            const menuBtn = document.querySelector('.fa-bars').parentElement;
+            if (!sidebar.contains(event.target) && !menuBtn.contains(event.target)) {
+                sidebar.classList.remove('active');
+            }
+        });
+
+        function switchFile(fileName) {
+            currentFile = fileName;
+            editor.setValue(filesData[fileName]);
+
+            if (fileName === 'index.html') editor.setOption('mode', 'htmlmixed');
+            else if (fileName === 'style.css') editor.setOption('mode', 'css');
+            else if (fileName === 'script.js') editor.setOption('mode', 'javascript');
+
+            document.querySelectorAll('.file-item').forEach(item => item.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            
+            toggleSidebar();
+        }
+
+        function runCode() {
+            const htmlCode = filesData['index.html'];
+            const cssCode = `<style>${filesData['style.css']}</style>`;
+            const jsCode = `<script>${filesData['script.js']}<\/script>`;
+
+            const fullOutput = htmlCode.replace('</head>', `${cssCode}</head>`).replace('</body>', `${jsCode}</body>`);
+
+            const iframe = document.getElementById('outputFrame');
+            iframe.srcdoc = fullOutput; 
+
+            document.getElementById('previewModal').style.display = 'flex';
+        }
+
+        function closePreview() {
+            document.getElementById('previewModal').style.display = 'none';
+        }
+
+        function openSettings() {
+            document.getElementById('settingsModal').style.display = 'flex';
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').style.display = 'none';
+        }
+
+        function changeFontSize() {
+            const size = document.getElementById('fontSizeSlider').value;
+            document.getElementById('fontSizeVal').innerText = size;
+            document.querySelector('.CodeMirror').style.fontSize = size + 'px';
+            editor.refresh();
+        }
+
+        /* =========================================
+           Project Download Logic
+        ========================================= */
+        function downloadProject() {
+            let zip = new JSZip();
+            zip.file("index.html", filesData['index.html']);
+            zip.file("style.css", filesData['style.css']);
+            zip.file("script.js", filesData['script.js']);
+
+            zip.generateAsync({type:"blob"}).then(function(content) {
+                let link = document.createElement('a');
+                link.href = URL.createObjectURL(content);
+                link.download = "Tech_By_ALIF_Project.zip";
+                link.click();
+            });
+        }
+
+        /* =========================================
+           নতুন ফিচার: Clear/Reset Code Logic
+        ========================================= */
+        function clearCode() {
+            // ইউজারের কাছে কনফার্মেশন চাওয়া যেন ভুল করে কোড ডিলিট না হয়ে যায়
+            const confirmClear = confirm("Are you sure you want to clear all code? Please make sure you have downloaded your project.");
+            
+            if (confirmClear) {
+                // একদম ফ্রেশ বেসিক টেমপ্লেট
+                const resetFiles = {
+                    'index.html': '<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n  <title>Document</title>\n  <link rel="stylesheet" href="style.css">\n</head>\n<body>\n  \n  <!-- Write your HTML here -->\n\n  <script src="script.js"><\/script>\n</body>\n</html>',
+                    'style.css': '/* Write your CSS here */\n',
+                    'script.js': '// Write your JavaScript here\n'
+                };
+
+                // ডাটাবেস ও এডিটর রিফ্রেশ করা
+                filesData = resetFiles;
+                localStorage.setItem('alifIdeData', JSON.stringify(filesData));
+                editor.setValue(filesData[currentFile]);
+
+                alert("All code cleared successfully! Ready for a new project.");
+            }
+        }
+    </script>
+</body>
+</html>
